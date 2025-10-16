@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finasteride Test Tracker</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState } = React;
+
+        function FinasterideTracker() {
+          const [currentView, setCurrentView] = useState('home');
+          const [currentDay, setCurrentDay] = useState(1);
+          const [currentWeek, setCurrentWeek] = useState(1);
+          
+          const [baseline, setBaseline] = useState({
+            date: '',
+            libido: 5,
+            erectionQuality: 5,
+            orgasmQuality: 5,
+            morningErection: false,
+            ejaculateVolume: 'normal',
+            discomfort: false,
+            energy: 5,
+            mood: 5,
+            anxiety: 5,
+            sleep: 'good',
+            mentalClarity: 'clear',
+            hairShedding: 'moderate',
+            photosTaken: false,
+            notes: ''
+          });
+
+          const [dailyLogs, setDailyLogs] = useState(
+            Array.from({ length: 42 }, (_, i) => ({
+              day: i + 1,
+              date: '',
+              morningErection: false,
+              energy: 5,
+              mood: 5,
+              anxiety: 5,
+              sleep: 'good',
+              notes: ''
+            }))
+          );
+
+          const [weeklySummaries, setWeeklySummaries] = useState(
+            Array.from({ length: 6 }, (_, i) => ({
+              week: i + 1,
+              sexualActivityCount: 0,
+              erectionQuality: 'good',
+              orgasmAbility: 'always',
+              libidoVsBaseline: 'same',
+              ejaculateVolume: 'normal',
+              discomfort: false,
+              discomfortNotes: '',
+              hairShedding: 'same',
+              overallVsBaseline: 'same',
+              observations: ''
+            }))
+          );
+
+          const [finalAssessment, setFinalAssessment] = useState({
+            libido: 5,
+            erectionQuality: 5,
+            orgasmQuality: 5,
+            morningErectionsWeek6: 0,
+            ejaculateVolume: 'normal',
+            discomfort: false,
+            energyAvg: 5,
+            moodAvg: 5,
+            anxietyAvg: 5,
+            sleepQuality: 'same',
+            mentalClarity: 'same',
+            photosTaken: false,
+            sheddingVsBaseline: 'same',
+            visibleThinning: false,
+            sexualFunction: 'same',
+            physicalHealth: 'same',
+            mentalEnergy: 'same',
+            hair: 'same',
+            findings: '',
+            decision: ''
+          });
+
+          const updateDailyLog = (day, field, value) => {
+            setDailyLogs(prev => prev.map(log => 
+              log.day === day ? { ...log, [field]: value } : log
+            ));
+          };
+
+          const updateWeeklySummary = (week, field, value) => {
+            setWeeklySummaries(prev => prev.map(summary => 
+              summary.week === week ? { ...summary, [field]: value } : summary
+            ));
+          };
+
+          const getMorningErectionCount = (week) => {
+            const startDay = (week - 1) * 7 + 1;
+            const endDay = week * 7;
+            return dailyLogs
+              .filter(log => log.day >= startDay && log.day <= endDay && log.morningErection)
+              .length;
+          };
+
+          const getWeekAverage = (week, field) => {
+            const startDay = (week - 1) * 7 + 1;
+            const endDay = week * 7;
+            const weekLogs = dailyLogs.filter(log => log.day >= startDay && log.day <= endDay);
+            const sum = weekLogs.reduce((acc, log) => acc + (log[field] || 0), 0);
+            return (sum / weekLogs.length).toFixed(1);
+          };
+
+          const renderHome = () => (
+            <div className="space-y-4">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h2 className="text-lg font-semibold text-blue-900 mb-2">Welcome to Your Finasteride Test Tracker</h2>
+                <p className="text-sm text-blue-800 mb-3">
+                  This 6-week tracking app will help you monitor potential changes when you stop taking finasteride.
+                </p>
+                <div className="text-xs text-blue-700 space-y-1">
+                  <p>• Week 2: DHT levels normalize by Day 14</p>
+                  <p>• Week 4: Past 30-day lingering effects</p>
+                  <p>• Week 6: Complete assessment period</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setCurrentView('baseline')}
+                  className="bg-white border-2 border-purple-300 rounded-lg p-4 hover:bg-purple-50 transition-colors"
+                >
+                  <div className="text-sm font-semibold text-gray-900">Baseline</div>
+                  <div className="text-xs text-gray-600">Before stopping</div>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setCurrentView('daily');
+                    setCurrentDay(1);
+                  }}
+                  className="bg-white border-2 border-blue-300 rounded-lg p-4 hover:bg-blue-50 transition-colors"
+                >
+                  <div className="text-sm font-semibold text-gray-900">Daily Logs</div>
+                  <div className="text-xs text-gray-600">Track each day</div>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setCurrentView('weekly');
+                    setCurrentWeek(1);
+                  }}
+                  className="bg-white border-2 border-green-300 rounded-lg p-4 hover:bg-green-50 transition-colors"
+                >
+                  <div className="text-sm font-semibold text-gray-900">Weekly Summary</div>
+                  <div className="text-xs text-gray-600">Review progress</div>
+                </button>
+
+                <button
+                  onClick={() => setCurrentView('final')}
+                  className="bg-white border-2 border-orange-300 rounded-lg p-4 hover:bg-orange-50 transition-colors"
+                >
+                  <div className="text-sm font-semibold text-gray-900">Final Assessment</div>
+                  <div className="text-xs text-gray-600">Day 42 review</div>
+                </button>
+              </div>
+
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                <p className="text-xs font-semibold text-red-900 mb-1">⚠️ Important Safety Note</p>
+                <p className="text-xs text-red-800">
+                  Contact your doctor immediately if you experience severe depression, suicidal thoughts, extreme fatigue, or concerning health changes.
+                </p>
+              </div>
+            </div>
+          );
+
+          const renderBaseline = () => (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900">Baseline Assessment</h2>
+                <button
+                  onClick={() => setCurrentView('home')}
+                  className="text-sm text-blue-600 hover:text-blue-800"
+                >
+                  ← Back
+                </button>
+              </div>
+
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                <p className="text-xs text-yellow-900">
+                  Complete this BEFORE stopping finasteride. Take photos of your hair from multiple angles.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={baseline.date}
+                    onChange={(e) => setBaseline({ ...baseline, date: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  />
+                </div>
+
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">Sexual Function</h3>
+                  
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Libido/Sex Drive (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.libido}
+                      onChange={(e) => setBaseline({ ...baseline, libido: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.libido}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Erection Quality (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.erectionQuality}
+                      onChange={(e) => setBaseline({ ...baseline, erectionQuality: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.erectionQuality}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Orgasm Quality (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.orgasmQuality}
+                      onChange={(e) => setBaseline({ ...baseline, orgasmQuality: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.orgasmQuality}</div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">Physical</h3>
+                  
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={baseline.morningErection}
+                      onChange={(e) => setBaseline({ ...baseline, morningErection: e.target.checked })}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm text-gray-700">Morning erection today</span>
+                  </label>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Ejaculate Volume</label>
+                    <select
+                      value={baseline.ejaculateVolume}
+                      onChange={(e) => setBaseline({ ...baseline, ejaculateVolume: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="reduced">Reduced</option>
+                    </select>
+                  </div>
+
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={baseline.discomfort}
+                      onChange={(e) => setBaseline({ ...baseline, discomfort: e.target.checked })}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm text-gray-700">Any discomfort/pain</span>
+                  </label>
+                </div>
+
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">General</h3>
+                  
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Energy (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.energy}
+                      onChange={(e) => setBaseline({ ...baseline, energy: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.energy}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Mood (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.mood}
+                      onChange={(e) => setBaseline({ ...baseline, mood: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.mood}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Anxiety (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={baseline.anxiety}
+                      onChange={(e) => setBaseline({ ...baseline, anxiety: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{baseline.anxiety}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Sleep Quality</label>
+                    <select
+                      value={baseline.sleep}
+                      onChange={(e) => setBaseline({ ...baseline, sleep: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="good">Good</option>
+                      <option value="poor">Poor</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Mental Clarity</label>
+                    <select
+                      value={baseline.mentalClarity}
+                      onChange={(e) => setBaseline({ ...baseline, mentalClarity: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="clear">Clear</option>
+                      <option value="foggy">Foggy</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">Hair</h3>
+                  
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Shedding Level</label>
+                    <select
+                      value={baseline.hairShedding}
+                      onChange={(e) => setBaseline({ ...baseline, hairShedding: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="low">Low</option>
+                      <option value="moderate">Moderate</option>
+                      <option value="high">High</option>
+                    </select>
+                  </div>
+
+                  <label className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={baseline.photosTaken}
+                      onChange={(e) => setBaseline({ ...baseline, photosTaken: e.target.checked })}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm text-gray-700">Photos taken</span>
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                  <textarea
+                    value={baseline.notes}
+                    onChange={(e) => setBaseline({ ...baseline, notes: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    rows="3"
+                    placeholder="Any additional observations..."
+                  />
+                </div>
+              </div>
+            </div>
+          );
+
+          const renderDaily = () => {
+            const log = dailyLogs[currentDay - 1];
+            const week = Math.ceil(currentDay / 7);
+
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-gray-900">Day {currentDay}</h2>
+                  <button
+                    onClick={() => setCurrentView('home')}
+                    className="text-sm text-blue-600 hover:text-blue-800"
+                  >
+                    ← Back
+                  </button>
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-xs text-blue-900">
+                    Week {week} • Day {currentDay} of 42
+                    {week === 2 && currentDay === 14 && " • DHT normalized today"}
+                    {week === 4 && currentDay === 28 && " • Past lingering effects"}
+                  </p>
+                </div>
+
+                <div className="flex gap-2 overflow-x-auto pb-2">
+                  {[1, 2, 3, 4, 5, 6].map(w => (
+                    <div key={w} className="flex-shrink-0">
+                      <div className="text-xs font-semibold text-gray-600 mb-1">Week {w}</div>
+                      <div className="flex gap-1">
+                        {Array.from({ length: 7 }, (_, i) => {
+                          const dayNum = (w - 1) * 7 + i + 1;
+                          const dayLog = dailyLogs[dayNum - 1];
+                          const hasData = dayLog.date !== '';
+                          return (
+                            <button
+                              key={dayNum}
+                              onClick={() => setCurrentDay(dayNum)}
+                              className={`w-7 h-7 text-xs rounded ${
+                                currentDay === dayNum
+                                  ? 'bg-blue-600 text-white'
+                                  : hasData
+                                  ? 'bg-green-200 text-green-900'
+                                  : 'bg-gray-200 text-gray-600'
+                              }`}
+                            >
+                              {dayNum}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input
+                      type="date"
+                      value={log.date}
+                      onChange={(e) => updateDailyLog(currentDay, 'date', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+
+                  <label className="flex items-center space-x-2 bg-gray-50 p-3 rounded-lg">
+                    <input
+                      type="checkbox"
+                      checked={log.morningErection}
+                      onChange={(e) => updateDailyLog(currentDay, 'morningErection', e.target.checked)}
+                      className="w-5 h-5"
+                    />
+                    <span className="text-sm font-medium text-gray-900">Morning erection today</span>
+                  </label>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Energy (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={log.energy}
+                      onChange={(e) => updateDailyLog(currentDay, 'energy', parseInt(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{log.energy}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Mood (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={log.mood}
+                      onChange={(e) => updateDailyLog(currentDay, 'mood', parseInt(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{log.mood}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Anxiety (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={log.anxiety}
+                      onChange={(e) => updateDailyLog(currentDay, 'anxiety', parseInt(e.target.value))}
+                      className="w-full"
+                    />
+                    <div className="text-center text-sm font-semibold text-blue-600">{log.anxiety}</div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Sleep Quality</label>
+                    <select
+                      value={log.sleep}
+                      onChange={(e) => updateDailyLog(currentDay, 'sleep', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="good">Good</option>
+                      <option value="poor">Poor</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                    <textarea
+                      value={log.notes}
+                      onChange={(e) => updateDailyLog(currentDay, 'notes', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      rows="2"
+                      placeholder="Anything unusual today..."
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentDay(Math.max(1, currentDay - 1))}
+                    disabled={currentDay === 1}
+                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-md disabled:opacity-50"
+                  >
+                    ← Previous Day
+                  </button>
+                  <button
+                    onClick={() => setCurrentDay(Math.min(42, currentDay + 1))}
+                    disabled={currentDay === 42}
+                    className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md disabled:opacity-50"
+                  >
+                    Next Day →
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          const renderWeekly = () => {
+            const summary = weeklySummaries[currentWeek - 1];
+            const morningErections = getMorningErectionCount(currentWeek);
+
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-gray-900">Week {currentWeek} Summary</h2>
+                  <button
+                    onClick={() => setCurrentView('home')}
+                    className="text-sm text-blue-600 hover:text-blue-800"
+                  >
+                    ← Back
+                  </button>
+                </div>
+
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                  <p className="text-sm font-semibold text-green-900">
+                    Morning Erections: {morningErections}/7
+                  </p>
+                  <p className="text-xs text-green-700 mt-1">
+                    Avg Energy: {getWeekAverage(currentWeek, 'energy')} • 
+                    Avg Mood: {getWeekAverage(currentWeek, 'mood')} • 
+                    Avg Anxiety: {getWeekAverage(currentWeek, 'anxiety')}
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                    <h3 className="font-semibold text-gray-900 text-sm">Sexual Activity</h3>
+                    
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Times this week</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={summary.sexualActivityCount}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'sexualActivityCount', parseInt(e.target.value))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Erection Quality</label>
+                      <select
+                        value={summary.erectionQuality}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'erectionQuality', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="good">Good</option>
+                        <option value="ok">OK</option>
+                        <option value="poor">Poor</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Able to Orgasm</label>
+                      <select
+                        value={summary.orgasmAbility}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'orgasmAbility', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="always">Always</option>
+                        <option value="sometimes">Sometimes</option>
+                        <option value="difficult">Difficult</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Libido vs Baseline</label>
+                      <select
+                        value={summary.libidoVsBaseline}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'libidoVsBaseline', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="higher">Higher</option>
+                        <option value="same">Same</option>
+                        <option value="lower">Lower</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                    <h3 className="font-semibold text-gray-900 text-sm">Physical</h3>
+                    
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Ejaculate Volume</label>
+                      <select
+                        value={summary.ejaculateVolume}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'ejaculateVolume', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="normal">Normal</option>
+                        <option value="reduced">Reduced</option>
+                      </select>
+                    </div>
+
+                    <label className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        checked={summary.discomfort}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'discomfort', e.target.checked)}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm text-gray-700">Any discomfort/pain this week</span>
+                    </label>
+
+                    {summary.discomfort && (
+                      <input
+                        type="text"
+                        value={summary.discomfortNotes}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'discomfortNotes', e.target.value)}
+                        placeholder="Describe discomfort..."
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                      />
+                    )}
+
+                    <div>
+                      <label className="block text-sm text-gray-700 mb-1">Hair Shedding</label>
+                      <select
+                        value={summary.hairShedding}
+                        onChange={(e) => updateWeeklySummary(currentWeek, 'hairShedding', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="less">Less</option>
+                        <option value="same">Same</option>
+                        <option value="more">More</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Overall vs Baseline</label>
+                    <select
+                      value={summary.overallVsBaseline}
+                      onChange={(e) => updateWeeklySummary(currentWeek, 'overallVsBaseline', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="better">Better</option>
+                      <option value="same">Same</option>
+                      <option value="worse">Worse</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Key Observations</label>
+                    <textarea
+                      value={summary.observations}
+                      onChange={(e) => updateWeeklySummary(currentWeek, 'observations', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      rows="3"
+                      placeholder="What changed this week..."
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentWeek(Math.max(1, currentWeek - 1))}
+                    disabled={currentWeek === 1}
+                    className="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-md disabled:opacity-50"
+                  >
+                    ← Week {currentWeek - 1}
+                  </button>
+                  <button
+                    onClick={() => setCurrentWeek(Math.min(6, currentWeek + 1))}
+                    disabled={currentWeek === 6}
+                    className="flex-1 px-4 py-2 bg-green-600 text-white rounded-md disabled:opacity-50"
+                  >
+                    Week {currentWeek + 1} →
+                  </button>
+                </div>
+              </div>
+            );
+          };
+
+          const renderFinal = () => (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-gray-900">Final Assessment</h2>
+                <button
+                  onClick={() => setCurrentView('home')}
+                  className="text-sm text-blue-600 hover:text-blue-800"
+                >
+                  ← Back
+                </button>
+              </div>
+
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                <p className="text-sm font-semibold text-orange-900">Day 42 • Complete Test Period</p>
+                <p className="text-xs text-orange-700 mt-1">Compare all metrics to your baseline</p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">Sexual Function</h3>
+                  
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Libido/Sex Drive (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={finalAssessment.libido}
+                      onChange={(e) => setFinalAssessment({ ...finalAssessment, libido: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-600">Baseline: {baseline.libido}</span>
+                      <span className="font-semibold text-blue-600">Now: {finalAssessment.libido}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Erection Quality (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={finalAssessment.erectionQuality}
+                      onChange={(e) => setFinalAssessment({ ...finalAssessment, erectionQuality: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-600">Baseline: {baseline.erectionQuality}</span>
+                      <span className="font-semibold text-blue-600">Now: {finalAssessment.erectionQuality}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Orgasm Quality (1-10)</label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="10"
+                      value={finalAssessment.orgasmQuality}
+                      onChange={(e) => setFinalAssessment({ ...finalAssessment, orgasmQuality: parseInt(e.target.value) })}
+                      className="w-full"
+                    />
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-600">Baseline: {baseline.orgasmQuality}</span>
+                      <span className="font-semibold text-blue-600">Now: {finalAssessment.orgasmQuality}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm text-gray-700 mb-1">Morning Erections (Week 6)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="7"
+                      value={finalAssessment.morningErectionsWeek6}
+                      onChange={(e) => setFinalAssessment({ ...finalAssessment, morningErectionsWeek6: parseInt(e.target.value) })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">Overall Comparisons</h3>
+                  
+                  {[
+                    { key: 'sexualFunction', label: 'Sexual Function' },
+                    { key: 'physicalHealth', label: 'Physical Health' },
+                    { key: 'mentalEnergy', label: 'Mental/Energy' },
+                    { key: 'hair', label: 'Hair' }
+                  ].map(({ key, label }) => (
+                    <div key={key}>
+                      <label className="block text-sm text-gray-700 mb-1">{label} vs Baseline</label>
+                      <select
+                        value={finalAssessment[key]}
+                        onChange={(e) => setFinalAssessment({ ...finalAssessment, [key]: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      >
+                        <option value="better">Better</option>
+                        <option value="same">Same</option>
+                        <option value="worse">Worse</option>
+                      </select>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Main Findings</label>
+                  <textarea
+                    value={finalAssessment.findings}
+                    onChange={(e) => setFinalAssessment({ ...finalAssessment, findings: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                    rows="4"
+                    placeholder="Summarize what you learned from this test..."
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Decision</label>
+                  <div className="space-y-2">
+                    {[
+                      { value: 'restart-no-issues', label: 'Restart finasteride - no issues detected' },
+                      { value: 'restart-minor', label: 'Restart finasteride - minor issues but worth it' },
+                      { value: 'stay-off', label: 'Stay off finasteride - clear improvement' },
+                      { value: 'discuss', label: 'Unsure - discuss with doctor' }
+                    ].map(({ value, label }) => (
+                      <label key={value} className="flex items-center space-x-2 p-2 border rounded hover:bg-gray-50">
+                        <input
+                          type="radio"
+                          name="decision"
+                          value={value}
+                          checked={finalAssessment.decision === value}
+                          onChange={(e) => setFinalAssessment({ ...finalAssessment, decision: e.target.value })}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+
+          return (
+            <div className="max-w-2xl mx-auto p-4 pb-20">
+              <div className="mb-6">
+                <h1 className="text-2xl font-bold text-gray-900 mb-1">Finasteride Test Tracker</h1>
+                <p className="text-sm text-gray-600">6-week monitoring period off medication</p>
+              </div>
+
+              {currentView === 'home' && renderHome()}
+              {currentView === 'baseline' && renderBaseline()}
+              {currentView === 'daily' && renderDaily()}
+              {currentView === 'weekly' && renderWeekly()}
+              {currentView === 'final' && renderFinal()}
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<FinasterideTracker />);
+    </script>
+</body>
+</html>
